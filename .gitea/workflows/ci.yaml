@@ -1,0 +1,35 @@
+# Checks on the home runners (Gitea Actions, laptop runner, label "build"), ported from
+# .github/workflows/ci.yml + mgoeppe/shared-workflows go-ci.yml. Stays on GitHub only: release-please and
+# the release binaries, Docker images, codecov, and the macOS/Windows test runs (the cross-compile step
+# below is the stand-in for those). Official Go image: it has gcc for -race (the zellerei-ci image has no cgo).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  go:
+    runs-on: build
+    container:
+      image: golang:1.24-bookworm
+    steps:
+      - name: checkout
+        run: |
+          git init -q . && git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: token ${{ github.token }}" fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - name: golangci-lint v1.64.8 (as golangci-lint-action@v6 on GitHub)
+        run: |
+          curl -sSfLo /tmp/gl.tgz https://github.com/golangci/golangci-lint/releases/download/v1.64.8/golangci-lint-1.64.8-linux-amd64.tar.gz
+          echo "b6270687afb143d019f387c791cd2a6f1cb383be9b3124d241ca11bd3ce2e54e  /tmp/gl.tgz" | sha256sum -c -
+          tar -xzf /tmp/gl.tgz -C /tmp && /tmp/golangci-lint-1.64.8-linux-amd64/golangci-lint run --timeout 5m
+      - name: test (race, like the coverage job on GitHub)
+        run: go test -race -covermode=atomic ./...
+      - name: cross-compile the release targets
+        run: |
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            echo "== $t"; GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build ./...
+          done

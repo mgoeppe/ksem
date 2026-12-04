@@ -1,7 +1,5 @@
 # Gitea Actions
 
-The workflows in `.github/workflows` are written for GitHub (`ubuntu-latest` runners, shared workflows on github.com).
-Gitea reads this folder instead of `.github/workflows` as soon as it exists, so it no longer queues jobs that none of
-its runners can take (they ended up as cancelled runs, a red X on the latest commit).
-
-Put Gitea workflows here if this repository should also build on the home runners.
+Gitea reads this folder instead of `.github/workflows` as soon as it exists. `ci.yaml` runs the checks
+(gofmt, vet, golangci-lint, race tests, cross-compile) on the home runners. The GitHub workflows stay for
+GitHub: release-please and release binaries, Docker images, codecov, macOS/Windows tests.
