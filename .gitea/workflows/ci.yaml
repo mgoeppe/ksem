@@ -1,4 +1,4 @@
-# Checks on the home runners (Gitea Actions, laptop runner, label "build"), ported from
+# Checks on the home runners (Gitea Actions, laptop runner "laptop-ci", label "ci"), ported from
 # .github/workflows/ci.yml + mgoeppe/shared-workflows go-ci.yml. Stays on GitHub only: release-please and
 # the release binaries, Docker images, codecov, and the macOS/Windows test runs (the cross-compile step
 # below is the stand-in for those). Official Go image: it has gcc for -race (the zellerei-ci image has no cgo).
@@ -9,7 +9,7 @@ on:
   pull_request:
 jobs:
   go:
-    runs-on: build
+    runs-on: ci
     container:
       image: golang:1.24-bookworm
     steps:
